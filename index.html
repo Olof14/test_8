@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PVD Maintenance Calendar</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#f5f6fa;--surface:#ffffff;--surface2:#f0f2f8;--border:#dde1ef;
+  --accent:#2563eb;--text:#1e2340;--muted:#6b7280;
+  --c1m:#2563eb;--c3m:#7c3aed;--c6m:#059669;--csp:#d97706;
+  --ok:#059669;--ng:#dc2626;--chg:#d97706;--radius:9px;
+}
+body.dark{
+  --bg:#0f1117;--surface:#181c27;--surface2:#1e2335;--border:#2a3050;
+  --accent:#4f8ef7;--text:#e8ecf4;--muted:#7a8aaa;
+  --c1m:#4f8ef7;--c3m:#a78bfa;--c6m:#4fcfa0;--csp:#f7c94f;
+  --ok:#4fcfa0;--ng:#f75f5f;--chg:#f7a24f;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:50;}
+.logo-title{font-size:11px;font-weight:700;line-height:1.5;}
+.logo-sub{font-size:9px;color:var(--muted);}
+.nav-month{display:flex;align-items:center;gap:8px;}
+.nav-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:6px;cursor:pointer;font-size:15px;}
+.nav-btn:hover{background:var(--border);}
+.month-label{font-size:14px;font-weight:600;min-width:130px;text-align:center;font-family:'IBM Plex Mono',monospace;color:var(--accent);}
+
+/* Lang switcher */
+.lang-switcher{display:flex;gap:4px;}
+.lang-btn{padding:4px 6px;border-radius:8px;border:2px solid var(--border);background:var(--surface2);cursor:pointer;transition:transform .1s,border-color .1s;line-height:1;}
+.lang-btn:hover{transform:scale(1.12);}
+.lang-btn.active{border-color:var(--accent);transform:scale(1.1);box-shadow:0 0 0 2px rgba(37,99,235,.25);}
+
+.legend{display:flex;gap:8px;flex-wrap:wrap;}
+.li{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--muted);}
+.ld{width:7px;height:7px;border-radius:50%;}
+
+main{max-width:960px;margin:0 auto;padding:12px 10px 50px;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;}
+.tab{padding:5px 12px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.export-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--ok);background:rgba(79,207,160,.12);color:var(--ok);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-dh{text-align:center;font-size:9px;font-weight:600;color:var(--muted);padding:4px 0;}
+.cal-cell{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-height:78px;padding:5px;cursor:pointer;transition:border-color .15s,background .15s;position:relative;overflow:hidden;}
+.cal-cell:hover{border-color:var(--accent);background:var(--surface2);}
+.cal-cell.empty{background:transparent;border-color:transparent;cursor:default;}
+.cal-cell.today{border-color:var(--accent);background:#eff6ff;}
+.cal-cell.sunday{opacity:.4;cursor:default;}
+.cal-cell.has-task::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 var(--radius) var(--radius);}
+.cal-cell.bar-1m::after{background:var(--c1m);}
+.cal-cell.bar-3m::after{background:var(--c3m);}
+.cal-cell.bar-6m::after{background:var(--c6m);}
+.cal-cell.bar-sp::after{background:var(--csp);}
+.cal-cell.bar-mix::after{background:linear-gradient(90deg,var(--c1m),var(--c3m),var(--c6m));}
+.day-num{font-size:10px;font-weight:600;color:var(--muted);margin-bottom:2px;display:flex;align-items:center;gap:3px;}
+.cal-cell.today .day-num{color:var(--accent);}
+.task-pill{font-size:8px;padding:1px 3px;border-radius:3px;margin-bottom:2px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pill-1m{background:rgba(79,142,247,.18);color:#89b8ff;}
+.pill-3m{background:rgba(167,139,250,.18);color:#c4aeff;}
+.pill-6m{background:rgba(79,207,160,.15);color:#7de8c4;}
+.pill-sp{background:rgba(247,201,79,.15);color:#f7d97a;}
+.more{font-size:8px;color:var(--muted);}
+.done-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:flex-start;justify-content:center;padding:16px 10px;overflow-y:auto;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:560px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.7);margin:auto;}
+.mh{padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;}
+.mdate{font-size:18px;font-weight:700;color:var(--accent);font-family:'IBM Plex Mono',monospace;}
+.mdatesub{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.6;}
+.mcl{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;}
+.mb{padding:12px 14px 16px;}
+.sl{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;}
+.sl:first-child{margin-top:0;}
+.tc{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;}
+.tc-top{display:flex;gap:8px;align-items:flex-start;}
+.td{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.td.c1m{background:var(--c1m);}.td.c3m{background:var(--c3m);}.td.c6m{background:var(--c6m);}.td.csp{background:var(--csp);}
+.tc-info{flex:1;}
+.tn{font-size:13px;font-weight:700;color:var(--text);line-height:1.4;}
+.tn-sub{font-size:10px;color:var(--muted);margin-top:1px;line-height:1.5;}
+.tag{display:inline-block;font-size:9px;padding:2px 6px;border-radius:3px;font-weight:500;margin-top:4px;margin-right:3px;}
+.tag.cat{background:rgba(255,255,255,.07);color:var(--muted);}
+.tag.std{background:rgba(247,201,79,.12);color:#f7c94f;}
+.tc-log{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;}
+.log-status{display:flex;gap:6px;margin-bottom:8px;}
+.sbtn{flex:1;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;text-align:center;line-height:1.4;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;}
+.sbtn.ok.sel{background:rgba(79,207,160,.2);border-color:var(--ok);color:var(--ok);}
+.sbtn.ng.sel{background:rgba(247,95,95,.2);border-color:var(--ng);color:var(--ng);}
+.sbtn.chg.sel{background:rgba(247,162,79,.2);border-color:var(--chg);color:var(--chg);}
+.comment-box{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px 9px;font-size:11px;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;resize:none;margin-bottom:8px;}
+.comment-box:focus{outline:none;border-color:var(--accent);}
+.media-label{font-size:10px;color:var(--muted);margin-bottom:5px;}
+.media-preview{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+.media-thumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid var(--border);}
+.media-thumb img,.media-thumb video{width:100%;height:100%;object-fit:cover;}
+.del-btn{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border:none;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;cursor:pointer;line-height:16px;text-align:center;padding:0;}
+.upload-btn{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 12px;border-radius:6px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;width:100%;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;}
+.upload-btn:hover{border-color:var(--accent);color:var(--accent);}
+input[type=file]{display:none;}
+.save-btn{width:100%;padding:10px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;line-height:1.5;}
+.save-btn:hover{background:#3a7aec;}
+.log-saved{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-top:8px;}
+.log-saved-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.status-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:4px;}
+.badge-ok{background:rgba(79,207,160,.2);color:var(--ok);}
+.badge-ng{background:rgba(247,95,95,.2);color:var(--ng);}
+.badge-chg{background:rgba(247,162,79,.2);color:var(--chg);}
+.log-edit-btn{font-size:9px;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline;}
+.log-comment{font-size:11px;color:var(--text);margin-bottom:5px;line-height:1.5;}
+.log-media{display:flex;flex-wrap:wrap;gap:5px;}
+.log-media-thumb{width:52px;height:52px;border-radius:5px;overflow:hidden;border:1px solid var(--border);cursor:pointer;}
+.log-media-thumb img,.log-media-thumb video{width:100%;height:100%;object-fit:cover;}
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:500;align-items:center;justify-content:center;}
+.lightbox.open{display:flex;}
+.lb-close{position:absolute;top:14px;right:18px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;}
+.notask{text-align:center;color:var(--muted);font-size:12px;padding:24px 0;line-height:2.2;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#f0fdf4;border:1px solid #16a34a;color:#16a34a;padding:10px 20px;border-radius:8px;font-size:12px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.5);line-height:1.6;}
+.page-btn{padding:7px 18px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;font-family:'IBM Plex Sans Thai','Noto Sans Myanmar',sans-serif;transition:all .15s;}
+.page-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.dash-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+@media(max-width:620px){.dash-cards{grid-template-columns:repeat(2,1fr);}}
+.dash-card{border-radius:12px;padding:14px 16px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:transform .15s,box-shadow .15s;border-left:4px solid;}
+.dash-card:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,0,0,.1);}
+.dash-card.red{border-left-color:#dc2626;}
+.dash-card.orange{border-left-color:#ea580c;}
+.dash-card.yellow{border-left-color:#ca8a04;}
+.dash-card.green{border-left-color:#16a34a;}
+.dash-card-icon{font-size:20px;margin-bottom:6px;}
+.dash-card-num{font-size:34px;font-weight:800;font-family:'IBM Plex Mono',monospace;line-height:1;}
+.dash-card-num.red{color:#dc2626;}.dash-card-num.orange{color:#ea580c;}.dash-card-num.yellow{color:#ca8a04;}.dash-card-num.green{color:#16a34a;}
+.dash-card-label{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5;font-weight:600;}
+.dash-section-title{font-size:12px;font-weight:700;color:var(--text);margin:18px 0 8px;display:flex;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.spare-row{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;transition:border-color .15s;}
+.spare-row:hover{border-color:var(--accent);}
+.spare-status-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.dot-red{background:#dc2626;box-shadow:0 0 6px rgba(220,38,38,.5);}
+.dot-orange{background:#ea580c;box-shadow:0 0 6px rgba(234,88,12,.5);}
+.dot-yellow{background:#ca8a04;}
+.dot-green{background:#16a34a;}
+.spare-name{flex:1;}
+.spare-name-th{font-size:12px;font-weight:600;color:var(--text);}
+.spare-name-en{font-size:10px;color:var(--muted);margin-top:1px;}
+.spare-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.badge-red{background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.25);}
+.badge-orange{background:rgba(234,88,12,.1);color:#ea580c;border:1px solid rgba(234,88,12,.25);}
+.badge-yellow{background:rgba(202,138,4,.1);color:#ca8a04;border:1px solid rgba(202,138,4,.25);}
+.badge-green{background:rgba(22,163,74,.1);color:#16a34a;border:1px solid rgba(22,163,74,.25);}
+.spare-days{font-size:10px;color:var(--muted);text-align:right;min-width:80px;line-height:1.5;}
+
+/* Dashboard type filter tabs */
+.dash-type-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.dash-type-tab{padding:6px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;}
+.dash-type-tab:hover{border-color:var(--accent);}
+.dash-type-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+.sev-btn{padding:4px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:10px;font-weight:600;cursor:pointer;}
+.sev-btn.sel{background:var(--ng);color:#fff;border-color:var(--ng);}
+/* CA Task rows */
+.ca-row{background:var(--surface);border:1px solid #f97316;border-radius:var(--radius);padding:10px 12px;margin:6px 0;display:flex;align-items:flex-start;gap:10px;}
+.ca-dot{width:10px;height:10px;border-radius:50%;background:#f97316;flex-shrink:0;margin-top:4px;}
+.ca-info{flex:1;}
+.ca-name{font-size:12px;font-weight:700;}
+.ca-detail{font-size:10px;color:var(--muted);margin-top:2px;}
+.ca-status-sel{font-size:10px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:var(--surface2);color:var(--text);cursor:pointer;margin-top:6px;}
+.ca-status-pending{color:#f97316;}
+.ca-status-inprog{color:#3b82f6;}
+.ca-status-done{color:var(--ok);}
+/* Result summary bar */
+.result-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px;padding:8px 12px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);}
+.result-chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:10px;background:var(--surface2);}
+/* Done section tasks */
+.done-task-row{background:var(--surface);border:1px solid var(--ok);border-radius:var(--radius);padding:8px 12px;margin:4px 0;display:flex;align-items:center;gap:8px;opacity:.85;}
+
+/* Machine badges */
+.machine-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;}
+.machine-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--accent);color:#fff;letter-spacing:.3px;}
+.machine-badge.pvd1{background:#2563eb;}
+.machine-badge.pvd3{background:#7c3aed;}
+.machine-badge.pvd4{background:#db2777;}
+.machine-badge.pvd5{background:#d97706;}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <img src="data:image/webp;base64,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" style="height:38px;width:auto;object-fit:contain;flex-shrink:0;" alt="HC Logo"><div style="display:flex;flex-direction:column;"><div class="logo-title" id="hTitle">🔧 PVD Maintenance – บริษัท ฮุ้ยชาง เวคคัม โค๊ตติ้ง (ประเทศไทย) จำกัด</div>
+      <div class="logo-sub" id="hSub">คลิกวันที่มีสีเพื่อดูรายการ</div>
+    </div>
+  </div>
+  <div class="nav-month">
+    <button class="nav-btn" id="prevBtn">‹</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button class="nav-btn" id="nextBtn">›</button>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('th')" title="ภาษาไทย"><img src="https://flagcdn.com/w40/th.png" width="24" height="16" style="border-radius:2px;vertical-align:middle;"></button>
+      <button class="lang-btn" onclick="setLang('my')" title="မြန်မာဘာသာ"><img src="https://flagcdn.com/w40/mm.png" width="24" height="16" style="border-radius:2px;vertical-align:middle;"></button>
+      <button class="lang-btn" onclick="setLang('en')" title="English"><img src="https://flagcdn.com/w40/gb.png" width="24" height="16" style="border-radius:2px;vertical-align:middle;"></button>
+      <button class="lang-btn" onclick="setLang('zh')" title="中文"><img src="https://flagcdn.com/w40/cn.png" width="24" height="16" style="border-radius:2px;vertical-align:middle;"></button>
+    </div>
+    <button id="themeBtn" onclick="toggleTheme()" style="padding:4px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:13px;cursor:pointer;font-weight:600;">🌙</button>
+  </div>
+</header>
+
+<main>
+  <!-- PAGE NAV -->
+  <div style="display:flex;gap:6px;margin-bottom:14px;">
+    <button class="page-btn active" id="btnDash" onclick="showPage('dashboard')">📊 Dashboard</button>
+    <button class="page-btn" id="btnCal" onclick="showPage('calendar')">📅 ปฏิทิน PM</button>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div id="pageDashboard">
+    <!-- Type Filter Tabs -->
+    <div class="dash-type-tabs" id="dashTypeTabs"></div>
+    <!-- Summary Cards -->
+    <div class="dash-cards" id="dashCards"></div>
+    <!-- Spare Parts List -->
+    <div id="spareList"></div>
+  </div>
+
+  <!-- CALENDAR PAGE -->
+  <div id="pageCalendar" style="display:none;">
+    <div class="top-bar">
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-view="all">-</div>
+        <div class="tab" data-view="1m">1M</div>
+        <div class="tab" data-view="3m">3M</div>
+        <div class="tab" data-view="6m">6M</div>
+        <div class="tab" data-view="sp">Spare</div>
+      </div>
+      <button class="export-btn" onclick="exportCSV()" id="exportBtn">📥 Export CSV</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mh">
+      <div><div class="mdate" id="mdate"></div><div class="mdatesub" id="mdatesub"></div></div>
+      <button class="mcl" id="closeBtn">✕</button>
+    </div>
+    <div class="mb" id="mbody"></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lbClose">✕</button>
+  <div id="lbContent"></div>
+</div>
+
+<script>
+// ===== TRANSLATIONS =====
+const LANG = {
+  th: {
+    title: '🔧 PVD Maintenance – บริษัท ฮุ้ยชาง เวคคัม โค๊ตติ้ง (ประเทศไทย) จำกัด',
+    sub: 'กดวันที่มีสีเพื่อดูรายการและบันทึกผล',
+    all: 'ทั้งหมด',
+    export: '📥 Export CSV',
+    days: ['อา','จ','อ','พ','พฤ','ศ','ส'],
+    months: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
+    monthsFull: ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'],
+    weekdays: ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'],
+    sunday: '(หยุด)',
+    notask: '📅 ไม่มีรายการ PM\nวันนี้ไม่มีงาน Maintenance',
+    freqLabel: {m1:'รายเดือน (1M)',m3:'ราย 3 เดือน (3M)',m6:'ราย 6 เดือน (6M)',sp:'Spare Parts'},
+    status: {ok:'✅ ปกติ / OK',ng:'❌ ผิดปกติ / NG',chg:'🔄 เปลี่ยน'},
+    comment: 'หมายเหตุ / รายละเอียด...',
+    mediaLabel: '📎 แนบรูป / วิดีโอ',
+    uploadBtn: '📷 เลือกรูปหรือวิดีโอ',
+    saveBtn: '💾 บันทึก',
+    editBtn: '✏️ แก้ไข',
+    toast: '✅ บันทึกแล้ว!',
+    noExport: 'ยังไม่มีข้อมูล\nกรุณาบันทึกก่อนแล้วค่อย Export',
+    abnormal: { title:'⚠️ พบความผิดปกติ – กรุณากรอกข้อมูลเพิ่มเติม', detailLabel:'รายละเอียดปัญหา *', detailPlaceholder:'อธิบายปัญหาให้ละเอียด...', severityLabel:'ระดับความรุนแรง *', sevLow:'🟡 เล็กน้อย', sevMed:'🟠 ปานกลาง', sevHigh:'🔴 รุนแรง', sevCrit:'⛔ วิกฤต', required:'กรุณากรอกรายละเอียดและเลือกระดับความรุนแรง', caCreated:'⚠️ สร้าง CA Task แล้ว!' },
+    ca: { title:'🔧 งานซ่อม / Corrective Action', from:'มาจากงาน', detail:'รายละเอียดปัญหา', severity:'ระดับความรุนแรง', status:'สถานะ', pending:'⏳ รอซ่อม', inprog:'🔨 กำลังดำเนินการ', done:'✅ ซ่อมแล้ว / ปิดงาน', createdAt:'สร้างเมื่อ', noCA:'ไม่มีงานซ่อมในขณะนี้', updateStatus:'อัปเดตสถานะ' },
+    dash: {
+      overdue: 'เกินกำหนดแล้ว', critical: 'ใกล้ครบกำหนด ≤ 30 วัน', warning: 'ต้องดำเนินการใน 60 วัน', normal: 'ปกติ ยังไม่ถึงกำหนด',
+      secUnknown: '⚪ ยังไม่มีข้อมูลวันเปลี่ยน', secOverdue: '🔴 เกินกำหนด', secCritical: '🟠 ใกล้ครบกำหนด ≤ 30 วัน', secWarning: '🟡 ต้องดำเนินการใน 60 วัน', secOk: '🟢 ปกติ',
+      noItems: 'ไม่มีรายการในกลุ่มนี้',
+      badgeOverdue: (d) => `เกิน ${Math.abs(d)} วัน`, badgeDaysLeft: (d) => `อีก ${d} วัน`, badgeUnknown: 'ยังไม่มีข้อมูล',
+      lastReplaced: 'เปลี่ยนล่าสุด', noData: 'ยังไม่มีข้อมูล', everyDays: (d) => `เปลี่ยนทุก ${d} วัน`,
+      updateBtn: '📅 อัปเดต', updatePrompt: (name) => `อัปเดตวันที่เปลี่ยนล่าสุด\n${name}\n\nรูปแบบ: YYYY-MM-DD\nเช่น ${new Date().toISOString().slice(0,10)}`,
+      toastUpdate: '✅ อัปเดตวันเปลี่ยนแล้ว!',
+      taskSecOverdue: '🔴 งาน PM เกินกำหนด', taskSecCritical: '🟠 งาน PM ใกล้กำหนด ≤ 30 วัน', taskSecWarning: '🟡 งาน PM ใน 60 วัน', taskSecOk: '🟢 งาน PM ปกติ',
+      taskDue: (d) => `กำหนด ${d}`, taskOverdueDays: (d) => `เกิน ${d} วัน`, taskDaysLeft: (d) => `อีก ${d} วัน`,
+      showingMonth: 'แสดงผลเดือน',
+      doneSection: '✅ ดำเนินการแล้ว (เดือนนี้)', caSection: '🔧 งานซ่อม / CA Task',
+      resultSummary: 'สรุปผลตรวจเดือนนี้', okCount: (n)=>`🟢 ปกติ ${n} รายการ`, ngCount: (n)=>`🔴 ผิดปกติ ${n} รายการ`, chgCount: (n)=>`🟡 เปลี่ยน ${n} รายการ`,
+    },
+  },
+  my: {
+    title: '🔧 PVD Maintenance – Huichang Vacuum Coating (ထိုင်းနိုင်ငံ) ကုမ္ပဏီလီမိတက်',
+    sub: 'အရောင်ရှိသောနေ့ကို နှိပ်၍ အလုပ်များကို ကြည့်ပါ',
+    all: 'အားလုံး',
+    export: '📥 CSV ထုတ်ယူ',
+    days: ['တနင်္ဂနွေ','တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ'],
+    months: ['ဇန်','ဖေ','မတ်','ဧ','မေ','ဇွန်','ဇူ','ဩ','စက်','အောက်','နို','ဒီ'],
+    monthsFull: ['ဇန်နဝါရီ','ဖေဖော်ဝါရီ','မတ်','ဧပြီ','မေ','ဇွန်','ဇူလိုင်','ဩဂုတ်','စက်တင်ဘာ','အောက်တိုဘာ','နိုဝင်ဘာ','ဒီဇင်ဘာ'],
+    weekdays: ['တနင်္ဂနွေ','တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ'],
+    sunday: '(ရုံးပိတ်)',
+    notask: '📅 PM အလုပ်မရှိပါ\nဒီနေ့ ထိန်းသိမ်းမှုမရှိပါ',
+    freqLabel: {m1:'လစဉ် (1M)',m3:'၃လတစ်ကြိမ် (3M)',m6:'၆လတစ်ကြိမ် (6M)',sp:'အပိုပစ္စည်း'},
+    status: {ok:'✅ ပုံမှန် / OK',ng:'❌ မပုံမှန် / NG',chg:'🔄 အစားထိုး'},
+    comment: 'မှတ်ချက် / အသေးစိတ်...',
+    mediaLabel: '📎 ဓာတ်ပုံ / ဗီဒီယို တွဲပါ',
+    uploadBtn: '📷 ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို ရွေးပါ',
+    saveBtn: '💾 သိမ်းဆည်း',
+    editBtn: '✏️ ပြင်ဆင်',
+    toast: '✅ သိမ်းဆည်းပြီး!',
+    noExport: 'ဒေတာမရှိသေးပါ\nကျေးဇူးပြု၍ အရင်သိမ်းပါ',
+    abnormal: { title:'⚠️ မပုံမှန် တွေ့ရှိ – ကျေးဇူးပြု၍ အသေးစိတ် ဖြည့်ပါ', detailLabel:'ပြဿနာ အသေးစိတ် *', detailPlaceholder:'ပြဿနာကို အသေးစိတ် ဖော်ပြပါ...', severityLabel:'ပြင်းထန်မှု အဆင့် *', sevLow:'🟡 အနည်းငယ်', sevMed:'🟠 အလယ်အလတ်', sevHigh:'🔴 ပြင်းထန်', sevCrit:'⛔ အရေးပေါ်', required:'ကျေးဇူးပြု၍ အသေးစိတ် ဖြည့်ပြီး အဆင့် ရွေးပါ', caCreated:'⚠️ CA Task ဖန်တီးပြီး!' },
+    ca: { title:'🔧 ပြုပြင်ရေး အလုပ်', from:'မူလ အလုပ်', detail:'ပြဿနာ', severity:'ပြင်းထန်မှု', status:'အခြေအနေ', pending:'⏳ ပြုပြင်ရန် စောင့်ဆိုင်း', inprog:'🔨 လုပ်ဆောင်နေ', done:'✅ ပြုပြင်ပြီး / ပိတ်ပြီ', createdAt:'ဖန်တီးချိန်', noCA:'ပြုပြင်ရမည့် အလုပ် မရှိပါ', updateStatus:'အခြေအနေ အပ်ဒိတ်' },
+    dash: {
+      overdue: 'သတ်မှတ်ချိန် ကျော်လွန်ပြီ', critical: 'နီးကပ်နေပြီ ≤ 30 ရက်', warning: '60 ရက်အတွင်း လုပ်ဆောင်ရမည်', normal: 'ပုံမှန် - သတ်မှတ်ချိန်မရောက်သေး',
+      secUnknown: '⚪ ရက်စွဲ ဒေတာမရှိ', secOverdue: '🔴 သတ်မှတ်ချိန် ကျော်လွန်ပြီ', secCritical: '🟠 နီးကပ်နေပြီ ≤ 30 ရက်', secWarning: '🟡 60 ရက်အတွင်း လုပ်ဆောင်ရမည်', secOk: '🟢 ပုံမှန်',
+      noItems: 'ဒီအုပ်စုတွင် မရှိပါ',
+      badgeOverdue: (d) => `${Math.abs(d)} ရက် ကျော်ပြီ`, badgeDaysLeft: (d) => `${d} ရက် ကျန်သေး`, badgeUnknown: 'ဒေတာမရှိ',
+      lastReplaced: 'နောက်ဆုံးလဲ', noData: 'ဒေတာမရှိ', everyDays: (d) => `${d} ရက်တိုင်း လဲသည်`,
+      updateBtn: '📅 အပ်ဒိတ်', updatePrompt: (name) => `နောက်ဆုံး လဲလှယ်သည့်ရက် ထည့်ပါ\n${name}\n\nပုံစံ: YYYY-MM-DD\nဥပမာ ${new Date().toISOString().slice(0,10)}`,
+      toastUpdate: '✅ ရက်စွဲ အပ်ဒိတ်ပြီး!',
+      taskSecOverdue: '🔴 PM အလုပ် သတ်မှတ်ချိန် ကျော်ပြီ', taskSecCritical: '🟠 PM အလုပ် နီးကပ်နေပြီ ≤ 30 ရက်', taskSecWarning: '🟡 PM အလုပ် 60 ရက်အတွင်း', taskSecOk: '🟢 PM အလုပ် ပုံမှန်',
+      taskDue: (d) => `ရက် ${d}`, taskOverdueDays: (d) => `${d} ရက် ကျော်ပြီ`, taskDaysLeft: (d) => `${d} ရက် ကျန်`,
+      showingMonth: 'ပြသနေသောလ',
+      doneSection: '✅ ပြီးစီးပြီ (ဒီလ)', caSection: '🔧 ပြုပြင်ရမည့် အလုပ်',
+      resultSummary: 'ဒီလ စစ်ဆေးမှု အကျဉ်းချုပ်', okCount: (n)=>`🟢 ပုံမှန် ${n} ခု`, ngCount: (n)=>`🔴 မပုံမှန် ${n} ခု`, chgCount: (n)=>`🟡 အစားထိုး ${n} ခု`,
+    },
+  },
+  en: {
+    title: '🔧 PVD Maintenance – HUICHANG VACUUM COATING (THAILAND) CO., LTD.',
+    sub: 'Tap a colored date to view tasks and log results',
+    all: 'All',
+    export: '📥 Export CSV',
+    days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    monthsFull: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+    weekdays: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+    sunday: '(Holiday)',
+    notask: '📅 No PM tasks\nNo maintenance scheduled today',
+    freqLabel: {m1:'Monthly (1M)',m3:'Quarterly (3M)',m6:'Semi-Annual (6M)',sp:'Spare Parts'},
+    status: {ok:'✅ Normal / OK',ng:'❌ Abnormal / NG',chg:'🔄 Replace'},
+    comment: 'Notes / Details...',
+    mediaLabel: '📎 Attach Photo / Video',
+    uploadBtn: '📷 Select Photo or Video',
+    saveBtn: '💾 Save',
+    editBtn: '✏️ Edit',
+    toast: '✅ Saved!',
+    noExport: 'No data yet\nPlease log some tasks first',
+    abnormal: { title:'⚠️ Abnormal Found – Please Fill Details', detailLabel:'Problem Description *', detailPlaceholder:'Describe the issue in detail...', severityLabel:'Severity Level *', sevLow:'🟡 Low', sevMed:'🟠 Medium', sevHigh:'🔴 High', sevCrit:'⛔ Critical', required:'Please fill in description and select severity', caCreated:'⚠️ CA Task Created!' },
+    ca: { title:'🔧 Corrective Action Task', from:'Source Task', detail:'Problem', severity:'Severity', status:'Status', pending:'⏳ Pending Repair', inprog:'🔨 In Progress', done:'✅ Repaired / Closed', createdAt:'Created At', noCA:'No repair tasks at this time', updateStatus:'Update Status' },
+    dash: {
+      overdue: 'Overdue', critical: 'Due within 30 Days', warning: 'Due within 60 Days', normal: 'Normal – Not Due Yet',
+      secUnknown: '⚪ No Date Data Yet', secOverdue: '🔴 Overdue', secCritical: '🟠 Due within 30 Days', secWarning: '🟡 Due within 60 Days', secOk: '🟢 Normal',
+      noItems: 'No items in this category',
+      badgeOverdue: (d) => `${Math.abs(d)} days overdue`, badgeDaysLeft: (d) => `${d} days left`, badgeUnknown: 'No data',
+      lastReplaced: 'Last replaced', noData: 'No data yet', everyDays: (d) => `Replace every ${d} days`,
+      updateBtn: '📅 Update', updatePrompt: (name) => `Update last replacement date\n${name}\n\nFormat: YYYY-MM-DD\ne.g. ${new Date().toISOString().slice(0,10)}`,
+      toastUpdate: '✅ Date updated!',
+      taskSecOverdue: '🔴 PM Tasks Overdue', taskSecCritical: '🟠 PM Tasks Due ≤ 30 Days', taskSecWarning: '🟡 PM Tasks Due within 60 Days', taskSecOk: '🟢 PM Tasks Normal',
+      taskDue: (d) => `Due ${d}`, taskOverdueDays: (d) => `${d} days overdue`, taskDaysLeft: (d) => `${d} days left`,
+      showingMonth: 'Showing month',
+      doneSection: '✅ Completed (This Month)', caSection: '🔧 Repair / CA Tasks',
+      resultSummary: 'Monthly Inspection Summary', okCount: (n)=>`🟢 Normal ${n}`, ngCount: (n)=>`🔴 Abnormal ${n}`, chgCount: (n)=>`🟡 Replace ${n}`,
+    },
+  },
+  zh: {
+    title: '🔧 PVD Maintenance – 汇昌真空镀膜（泰国）有限公司',
+    sub: '点击有颜色的日期查看任务并记录结果',
+    all: '全部',
+    export: '📥 导出 CSV',
+    days: ['日','一','二','三','四','五','六'],
+    months: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+    monthsFull: ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],
+    weekdays: ['周日','周一','周二','周三','周四','周五','周六'],
+    sunday: '(休息)',
+    notask: '📅 无PM任务\n今天没有维护计划',
+    freqLabel: {m1:'每月 (1M)',m3:'每季度 (3M)',m6:'每半年 (6M)',sp:'备件'},
+    status: {ok:'✅ 正常 / OK',ng:'❌ 异常 / NG',chg:'🔄 更换'},
+    comment: '备注 / 详情...',
+    mediaLabel: '📎 附加图片 / 视频',
+    uploadBtn: '📷 选择图片或视频',
+    saveBtn: '💾 保存',
+    editBtn: '✏️ 编辑',
+    toast: '✅ 已保存！',
+    noExport: '暂无数据\n请先记录任务再导出',
+    dash: {
+      overdue: '已超期', critical: '30天内到期', warning: '60天内需处理', normal: '正常 – 未到期',
+      secUnknown: '⚪ 暂无更换日期', secOverdue: '🔴 已超期', secCritical: '🟠 30天内到期', secWarning: '🟡 60天内需处理', secOk: '🟢 正常',
+      noItems: '该分类暂无项目',
+      badgeOverdue: (d) => `超期 ${Math.abs(d)} 天`, badgeDaysLeft: (d) => `还剩 ${d} 天`, badgeUnknown: '暂无数据',
+      lastReplaced: '上次更换', noData: '暂无数据', everyDays: (d) => `每 ${d} 天更换`,
+      updateBtn: '📅 更新', updatePrompt: (name) => `更新上次更换日期\n${name}\n\n格式: YYYY-MM-DD\n例如 ${new Date().toISOString().slice(0,10)}`,
+      toastUpdate: '✅ 日期已更新！',
+      taskSecOverdue: '🔴 PM任务已超期', taskSecCritical: '🟠 PM任务30天内到期', taskSecWarning: '🟡 PM任务60天内', taskSecOk: '🟢 PM任务正常',
+      taskDue: (d) => `到期 ${d}`, taskOverdueDays: (d) => `超期 ${d} 天`, taskDaysLeft: (d) => `还剩 ${d} 天`,
+      showingMonth: '显示月份',
+      doneSection: '✅ 已完成（本月）', caSection: '🔧 待修复任务',
+      resultSummary: '本月检查结果', okCount: (n)=>`🟢 正常 ${n} 项`, ngCount: (n)=>`🔴 异常 ${n} 项`, chgCount: (n)=>`🟡 更换 ${n} 项`,
+    },
+    abnormal: { title:'⚠️ 发现异常 – 请填写详情', detailLabel:'问题描述 *', detailPlaceholder:'请详细描述问题...', severityLabel:'严重程度 *', sevLow:'🟡 轻微', sevMed:'🟠 中等', sevHigh:'🔴 严重', sevCrit:'⛔ 紧急', required:'请填写问题描述并选择严重程度', caCreated:'⚠️ 已创建修复任务！' },
+    ca: { title:'🔧 修复任务', from:'来源', detail:'问题', severity:'严重程度', status:'状态', pending:'⏳ 待修复', inprog:'🔨 处理中', done:'✅ 已完成/关闭', createdAt:'创建时间', noCA:'暂无待修复任务', updateStatus:'更新状态' },
+  },
+};
+
+// ===== TASKS =====
+// machine color classes: pvd1=blue, pvd3=purple, pvd4=pink, pvd5=amber
+const MACHINES = [
+  {id:'PVD1', color:'#2563eb', label:'PVD1'},
+  {id:'PVD3', color:'#7c3aed', label:'PVD3'},
+  {id:'PVD4', color:'#db2777', label:'PVD4'},
+  {id:'PVD5', color:'#d97706', label:'PVD5'},
+];
+
+// 1M tasks — รายเดือน (แต่ละเครื่องคนละวัน)
+// PVD1=วันที่2, PVD3=วันที่3, PVD4=วันที่4, PVD5=วันที่5
+const TASK_TEMPLATES = {
+  '1m': [
+    {id:'oil',    th:'น้ำมันเครื่องปั๊ม / ปั๊มสุญญากาศ', en:'Vacuum Pump Oil', zh:'真空泵油', my:'Pump ဆီ', cat:'Oil',         std_th:'ดู level ทุกเดือน | เปลี่ยนทุก 3 เดือน',      std_en:'Check level monthly | Change every 3 months', freq:'1m'},
+    {id:'belt',   th:'สายพาน (Belt) – ปั๊มสุญญากาศ',      en:'BANDO Belt',    zh:'BANDO皮带', my:'BANDO ခါးပတ်', cat:'Belt',    std_th:'ไม่มีรอยแตก แตกหัก หลวม',                      std_en:'No cracks or breaks', freq:'1m'},
+    {id:'airhose',th:'ท่อลม Air Hose (ปั๊ม 5x8,4x6,12x16,10x1mm)', en:'Air Hose', zh:'气管', my:'လေပိုက်', cat:'Hose',      std_th:'ตรวจรอยรั่ว ไม่บิดงอ | เปรียบกับ stock min', std_en:'No leaks, not kinked', freq:'1m'},
+    {id:'waterhose',th:'ท่อน้ำ Water Hose (8x12,6.5x10,12x16mm)', en:'Water Hose', zh:'水管', my:'ရေပိုက်', cat:'Hose',      std_th:'ตรวจรอยรั่ว ไม่แตกหัก | เปรียบกับ stock min',std_en:'No leaks, not cracked', freq:'1m'},
+    {id:'pvdlamp', th:'หลอดไฟ PVD (ZJ-2T/Di5-5)',         en:'PVD Lamp',      zh:'PVD灯管', my:'PVD မီးသီး', cat:'Electrical', std_th:'ทดสอบติด-ดับ | ตรวจปริมาณ stock',              std_en:'Test on/off | Check stock qty', freq:'1m'},
+    {id:'filter',  th:'ฟิลเตอร์ระบบน้ำหล่อเย็น',          en:'Cooling Water Filter', zh:'冷却水过滤器', my:'ရေအေးစစ်', cat:'Filter', std_th:'ล้างหรือเปลี่ยน ตามสภาพ',              std_en:'Clean or replace as needed', freq:'1m'},
+    {id:'chiller', th:'ระบบ Chiller / น้ำหล่อเย็น',       en:'Chiller System', zh:'冷水机系统', my:'Chiller စနစ်', cat:'System', std_th:'Temperature ปกติ ไม่ตะกรัน',               std_en:'Normal temp, no scale', freq:'1m'},
+    {id:'vacuum',  th:'ค่า Vacuum Pressure ห้อง Chamber', en:'Chamber Vacuum Level', zh:'腔体真空度', my:'Chamber ဖိအား', cat:'Process', std_th:'ค่าตาม Spec (Pa)',                    std_en:'Within spec (Pa)', freq:'1m'},
+    {id:'arc-rg',  th:'ARC Target – ROSEGOLD (PVD4)',      en:'ARC ROSEGOLD Target', zh:'ARC玫瑰金靶材', my:'ARC ROSEGOLD', cat:'Consumable', std_th:'ตรวจปริมาณ stock | min 5 pcs',   std_en:'Check stock | min 5 pcs', freq:'1m', pvd4only:true},
+    {id:'arc-ti',  th:'ARC Target – Ti Tin (PVD4, PVD3-5-1)', en:'ARC Ti Tin Target', zh:'ARC钛锡靶材', my:'ARC Ti Tin', cat:'Consumable', std_th:'ตรวจปริมาณ stock | min 5 pcs',    std_en:'Check stock | min 5 pcs', freq:'1m', pvd34only:true},
+    {id:'oring',   th:'Sealing / O-Ring ประตูห้อง Chamber', en:'Chamber O-Ring', zh:'腔体O型圈', my:'Chamber O-Ring', cat:'Seal', std_th:'ไม่มีรอยรั่ว แตก หรือดึกดูป',              std_en:'No leaks, cracks or deformation', freq:'1m'},
+    {id:'runhrs',  th:'บันทึกชั่วโมงการทำงานเครื่อง',     en:'Machine Running Hours', zh:'运行时间记录', my:'မောင်းချိန်မှတ်တမ်း', cat:'Record', std_th:'จดชั่วโมง: hrs/เดือน',        std_en:'Record hrs/month', freq:'1m'},
+  ],
+  '3m': [
+    {id:'oilchg',  th:'เปลี่ยนน้ำมันปั๊มสุญญากาศ',        en:'Vacuum Pump Oil Change', zh:'更换真空泵油', my:'Pump ဆီ လဲ', cat:'Oil',       std_th:'เปลี่ยนทุก 3 เดือน หรือตามชั่วโมงใช้งาน', std_en:'Change every 3M or by usage hrs', freq:'3m'},
+    {id:'arcpwr',  th:'ตรวจสอบและเช่าทำความสะอาด ARC Power Supply', en:'ARC Power Supply Check', zh:'ARC电源检查', my:'ARC Power Supply', cat:'Electrical', std_th:'ทำความสะอาด ตรวจ Connection ไม่มีรอยไหม้', std_en:'Clean, check connection, no burns', freq:'3m'},
+    {id:'biaspwr', th:'ตรวจสอบ Bias Power Supply',         en:'Bias Power Supply Check', zh:'偏压电源检查', my:'Bias Power Supply', cat:'Electrical', std_th:'ตรวจ Output Voltage/Current ตาม Spec',      std_en:'Check output V/I per spec', freq:'3m'},
+    {id:'deepclean',th:'ทำความสะอาดห้อง Chamber ครั้งใหญ่', en:'Deep Clean Chamber', zh:'深度清洁腔体', my:'Chamber သန့်ရှင်း', cat:'Cleaning', std_th:'ไม่มีคราบ Deposit, ฝิ้นเก่า',              std_en:'No deposit or old residue', freq:'3m'},
+    {id:'shutter', th:'ตรวจสอบ / ล้าง Shutter และ Fixture', en:'Shutter & Fixture Inspection', zh:'挡板夹具检查', my:'Shutter & Fixture', cat:'Parts', std_th:'ไม่มีการบิดงอ การทำงานลื่น',              std_en:'No deformation, smooth operation', freq:'3m'},
+    {id:'heater',  th:'ตรวจ Thermocouple / Heater ห้อง',  en:'Heater & Thermocouple Check', zh:'加热器热电偶检查', my:'Heater & Thermocouple', cat:'Heating', std_th:'ค่า Temp ถูกต้อง ไม่มีสัญญาณผิดปกติ', std_en:'Correct temp, no abnormal signal', freq:'3m'},
+    {id:'chillerdesc',th:'ล้างตะกรัน Chiller / ระบบน้ำหล่อเย็น', en:'Chiller Descaling', zh:'冷水机除垢', my:'Chiller အညစ် ဆေး', cat:'System', std_th:'ระบายน้ำ เติมสารต้านตะกรัน ตามคู่มือ',       std_en:'Drain, add descaling solution per manual', freq:'3m'},
+    {id:'rotpump', th:'ตรวจสอบ Rotary Pump / Diffusion Pump', en:'Rotary/Diffusion Pump Check', zh:'旋片泵扩散泵检查', my:'Rotary/Diffusion Pump', cat:'Pump', std_th:'ตรวจเสียง สั่น รั่ว | จัดค่า Vacuum',        std_en:'Check noise, vibration, leaks | Vacuum value', freq:'3m'},
+    {id:'gaschk',  th:'ตรวจสอบระบบ Gas Inlet (Ar, N2)',   en:'Gas System Check', zh:'进气系统检查', my:'Gas စနစ်စစ်', cat:'Gas', std_th:'ตรวจ Valve, Regulator, Flow meter ไม่รั่ว',  std_en:'Check valve, regulator, flowmeter - no leaks', freq:'3m'},
+    {id:'stockchk',th:'ตรวจนับ Stock อะไหล่ PVD ทั้งหมด', en:'Full Spare Parts Count', zh:'备件全面盘点', my:'Spare Parts စာရင်း', cat:'Stock', std_th:'เปรียบเทียบกับ min/max ใน Spare List',        std_en:'Compare with min/max in spare list', freq:'3m'},
+    {id:'calibrate',th:'สอบเทียบ (Calibrate) เครื่องมือวัด', en:'Instrument Calibration', zh:'仪器校准', my:'ကိရိယာ ကယ်လီဘရိတ်', cat:'Calibration', std_th:'Pressure gauge, Thermometer ± Spec',          std_en:'Pressure gauge, thermometer ± spec', freq:'3m'},
+  ],
+  '6m': [
+    {id:'beltrpl', th:'เปลี่ยนสายพาน (Belt) ปั๊มสุญญากาศ', en:'Vacuum Pump Belt Replacement', zh:'更换真空泵皮带', my:'Pump ခါးပတ် လဲ', cat:'Belt',  std_th:'เปลี่ยนทุก 6 เดือน หรือมีรอยแตก',           std_en:'Replace every 6M or when cracked', freq:'6m'},
+    {id:'oringrpl',th:'เปลี่ยน O-Ring ทั้งระบบ Full O-Ring & Seal Replacement', en:'Full O-Ring & Seal Replacement', zh:'全系统O型圈更换', my:'O-Ring အားလုံး လဲ', cat:'Seal', std_th:'เปลี่ยนตามอายุใช้งาน ไม่มีรอยรั่ว',        std_en:'Replace per service life, no leaks', freq:'6m'},
+    {id:'overhaul',th:'Overhaul ปั๊มสุญญากาศ',              en:'Vacuum Pump Overhaul', zh:'真空泵大修', my:'Vacuum Pump Overhaul', cat:'Pump',           std_th:'ถอด-ล้าง-ประกอบ ตรวจ Vane/Rotor',           std_en:'Disassemble-clean-reassemble, check vane/rotor', freq:'6m'},
+    {id:'diffpump',th:'ทำความสะอาดและตรวจสอบ Diffusion Pump', en:'Diffusion Pump Maintenance', zh:'扩散泵维护', my:'Diffusion Pump ထိန်းသိမ်း', cat:'Pump', std_th:'ตรวจระดับน้ำมัน Diffusion ไม่มี Contamination', std_en:'Check diff oil level, no contamination', freq:'6m'},
+    {id:'grounding',th:'ตรวจสอบระบบไฟฟ้า + Grounding',    en:'Electrical & Grounding Inspection', zh:'电气接地检查', my:'လျှပ်စစ် & Grounding', cat:'Electrical', std_th:'ค่า Resistance Grounding < 1 Ω',             std_en:'Grounding resistance < 1Ω', freq:'6m'},
+    {id:'heaterrpl',th:'ตรวจสอบ / เปลี่ยน Heater Element', en:'Heater Element Check/Replace', zh:'加热元件检查更换', my:'Heater Element လဲ', cat:'Heating', std_th:'ตรวจค่า Resistance ไม่มีรอยไหม้',           std_en:'Check resistance, no burn marks', freq:'6m'},
+    {id:'gaugecal',th:'สอบเทียบ Vacuum Gauge ทั้งหมด',     en:'Full Vacuum Gauge Calibration', zh:'真空表全面校准', my:'Vacuum Gauge ကယ်လီဘရိတ်', cat:'Calibration', std_th:'เทียบกับ Reference Gauge ± 5%',             std_en:'Compare with reference gauge ± 5%', freq:'6m'},
+    {id:'coolingflush',th:'ล้างทำความสะอาดระบบ Cooling Water', en:'Cooling System Full Flush', zh:'冷却系统全面冲洗', my:'Cooling ဆေးကြော', cat:'System', std_th:'เปลี่ยนน้ำ+สารกันตะกรัน ตรวจท่อรั่ว',         std_en:'Change water+scale inhibitor, check leaks', freq:'6m'},
+    {id:'safety',  th:'ตรวจสอบ Safety Interlock / Alarm System', en:'Safety Interlock Test', zh:'安全联锁报警测试', my:'Safety Interlock', cat:'Safety',   std_th:'ทดสอบ Alarm ทุกจุด ทำงานถูกต้อง',           std_en:'Test all alarm points, verify operation', freq:'6m'},
+    {id:'plc',     th:'PM ระบบ PLC / Controller',           en:'PLC & Controller PM', zh:'PLC控制器保养', my:'PLC PM', cat:'Control',                      std_th:'Backup Program ตรวจ Battery ทำความสะอาด',   std_en:'Backup program, check battery, clean', freq:'6m'},
+    {id:'cathode', th:'ตรวจสอบและเปลี่ยน Cathode / ARC Source', en:'Cathode / ARC Source Check', zh:'阴极ARC源检查', my:'Cathode / ARC Source', cat:'Material', std_th:'ตรวจการสึกกร่อน เปรียบ Target Thickness',  std_en:'Check erosion, compare target thickness', freq:'6m'},
+    {id:'condreport',th:'จัดทำรายงาน Condition Assessment / Machine Health Report', en:'Condition Assessment Report', zh:'设备状况评估报告', my:'Condition Assessment', cat:'Report', std_th:'สรุปสภาพเครื่อง แนวโน้ม เสนอแผน PM ถัดไป', std_en:'Summarize condition, trend, next PM plan', freq:'6m'},
+  ],
+};
+
+// Generate per-machine tasks
+// 1M: PVD1=day2, PVD3=day3, PVD4=day4, PVD5=day5
+// 3M: PVD1=day8, PVD3=day9, PVD4=day10, PVD5=day11  months=[1,4,7,10]
+// 6M: PVD1=day15, PVD3=day16, PVD4=day17, PVD5=day18  months=[1,7]
+const MACHINE_DAYS = {
+  '1m': {PVD1:3, PVD3:8, PVD4:13, PVD5:18},
+  '3m': {PVD1:10, PVD3:15, PVD4:20, PVD5:25},
+  '6m': {PVD1:20, PVD3:23, PVD4:26, PVD5:28},
+};
+const MACHINE_MONTHS = { '1m': null, '3m': [1,4,7,10], '6m': [1,7] };
+const MACHINE_COLORS = {PVD1:'#2563eb', PVD3:'#7c3aed', PVD4:'#db2777', PVD5:'#d97706'};
+
+const TASKS = [];
+['1m','3m','6m'].forEach(freq => {
+  TASK_TEMPLATES[freq].forEach(tmpl => {
+    MACHINES.forEach(m => {
+      // pvd4only = เฉพาะ PVD4
+      if (tmpl.pvd4only && m.id !== 'PVD4') return;
+      // pvd34only = PVD3 และ PVD4 เท่านั้น
+      if (tmpl.pvd34only && !['PVD3','PVD4'].includes(m.id)) return;
+      TASKS.push({
+        id: `${freq}-${tmpl.id}-${m.id.toLowerCase()}`,
+        machine: m.id,
+        machineColor: MACHINE_COLORS[m.id],
+        th: tmpl.th,
+        en: tmpl.en,
+        zh: tmpl.zh,
+        my: tmpl.my,
+        cat: tmpl.cat,
+        std_th: tmpl.std_th,
+        std_en: tmpl.std_en,
+        freq: freq,
+        months: MACHINE_MONTHS[freq],
+        day: MACHINE_DAYS[freq][m.id],
+        machines: [m.id],
+      });
+    });
+  });
+});
+
+
+const LOG = {};
+const CA_TASKS = {}; // { id: {id, taskId, taskName, detail, severity, status, createdAt, cy, cm} }
+let caCounter = 0;
+let cy=2026, cm=5, activeView='all', lang='th';
+
+function L(){ return LANG[lang]; }
+function tTask(t, field){ return t[field+'_'+lang] || t[field+'_en'] || ''; }
+
+// ===== SPARE PARTS MASTER DATA =====
+const SPARE_PARTS = [
+  {id:'sp-rg',   th:'ARC ROSEGOLD (PVD 4)',       en:'ARC ROSEGOLD Target',        cat:'Consumable', intervalDays:90,  minStock:5,  maxStock:50, unit:'pcs'},
+  {id:'sp-tt4',  th:'ARC Ti Tin (PVD 4)',          en:'ARC Ti Tin Target PVD4',     cat:'Consumable', intervalDays:90,  minStock:5,  maxStock:50, unit:'pcs'},
+  {id:'sp-tt3',  th:'ARC Ti Tin (PVD 3-5-1)',      en:'ARC Ti Tin Target 3-5-1',    cat:'Consumable', intervalDays:90,  minStock:5,  maxStock:50, unit:'pcs'},
+  {id:'sp-ah58', th:'ปั๊มลม 5x8 mm',               en:'Air Hose 5x8mm',             cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-ah46', th:'ปั๊มลม 4x6 mm',               en:'Air Hose 4x6mm',             cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-ah1216',th:'ปั๊มลม 12x16 mm',            en:'Air Hose 12x16mm',           cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-ah10', th:'ปั๊มลม 10x1mm',               en:'Air Hose 10x1mm',            cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-wh812',th:'ปั๊มน้ำ 8x12mm',              en:'Water Hose 8x12mm',          cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-wh65', th:'ปั๊มน้ำ 6.5x10mm',            en:'Water Hose 6.5x10mm',        cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-wh1216',th:'ปั๊มน้ำ 12x16mm',            en:'Water Hose 12x16mm',         cat:'Hose',       intervalDays:90,  minStock:2,  maxStock:5,  unit:'ม้วน'},
+  {id:'sp-bulb', th:'หลอดไฟ PVD (ZJ-2T/Di5-5)',   en:'PVD Light Bulb',             cat:'Electrical', intervalDays:90,  minStock:2,  maxStock:5,  unit:'pcs'},
+  {id:'sp-bando',th:'สายพาน BANDO',                en:'BANDO Belt',                 cat:'Belt',       intervalDays:180, minStock:2,  maxStock:5,  unit:'เส้น'},
+  {id:'sp-oring',th:'O-Ring Chamber Door',         en:'O-Ring Chamber Door',        cat:'Seal',       intervalDays:180, minStock:4,  maxStock:10, unit:'pcs'},
+  {id:'sp-oil',  th:'น้ำมันปั๊มสุญญากาศ',           en:'Vacuum Pump Oil',            cat:'Oil',        intervalDays:90,  minStock:5,  maxStock:20, unit:'ลิตร'},
+  {id:'sp-inh',  th:'สารกันตะกรัน Cooling Water',  en:'Cooling Water Inhibitor',    cat:'Chemical',   intervalDays:90,  minStock:2,  maxStock:10, unit:'ลิตร'},
+];
+
+// Last replaced date store (in-memory, user can update from dashboard)
+const LAST_REPLACED = {};
+
+function getSpareStatus(sp) {
+  const today = new Date();
+  const lastDate = LAST_REPLACED[sp.id] ? new Date(LAST_REPLACED[sp.id]) : null;
+  if (!lastDate) return {status:'unknown', daysLeft:null, pct:0};
+  const daysSince = Math.floor((today - lastDate) / 86400000);
+  const daysLeft = sp.intervalDays - daysSince;
+  const pct = Math.min(100, Math.round((daysSince / sp.intervalDays) * 100));
+  let status;
+  if (daysLeft < 0)       status = 'overdue';
+  else if (daysLeft <= 30) status = 'critical';
+  else if (daysLeft <= 60) status = 'warning';
+  else                     status = 'ok';
+  return {status, daysLeft, pct, daysSince};
+}
+
+function renderDashboard() {
+  renderTypeTabs();
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const l = L();
+  const d = l.dash;
+  const m1 = cm + 1;
+
+  // Categorize tasks for current month
+  let taskOverdue=[], taskCritical=[], taskWarning=[], taskOk=[], taskDone=[];
+  const tf = typeFilter; // 'all' | '1m' | '3m' | '6m' | 'sp'
+  if (tf === 'all' || tf === '1m' || tf === '3m' || tf === '6m') {
+    TASKS.forEach(t => {
+      if (t.freq === 'sp') return;
+      if (tf !== 'all' && t.freq !== tf) return;
+      if (t.months && !t.months.includes(m1)) return;
+      const rd = resolveDay(cy, cm, t.day);
+      const dueDate = new Date(cy, cm, rd);
+      dueDate.setHours(0,0,0,0);
+      const diff = Math.floor((dueDate - today) / 86400000);
+      const locale = lang==='th'?'th-TH':lang==='my'?'my-MM':lang==='zh'?'zh-CN':'en-GB';
+      const dueDateStr = dueDate.toLocaleDateString(locale);
+      const logK = logKey(t.id, cy, cm, rd);
+      const logged = LOG[logK];
+      if (logged) {
+        taskDone.push({t, diff, dueDateStr, logged});
+      } else {
+        const entry = {t, diff, dueDateStr};
+        if (diff < 0)        taskOverdue.push(entry);
+        else if (diff <= 30) taskCritical.push(entry);
+        else if (diff <= 60) taskWarning.push(entry);
+        else                 taskOk.push(entry);
+      }
+    });
+  }
+
+  // Spare parts removed from Dashboard — it's stock data, not a PM task (see Stock page if needed)
+  let spOverdue=[], spCritical=[], spWarning=[], spOk=[], spUnknown=[];
+
+  const overdueCount  = taskOverdue.length;
+  const criticalCount = taskCritical.length;
+  const warningCount  = taskWarning.length;
+  const okCount       = taskOk.length;
+
+
+  // Result summary counts from LOG
+  let okLog=0, ngLog=0, chgLog=0;
+  taskDone.forEach(({logged}) => {
+    if(logged.status==='OK') okLog++;
+    else if(logged.status==='NG') ngLog++;
+    else chgLog++;
+  });
+
+  // CA tasks count (open)
+  const openCA = Object.values(CA_TASKS).filter(c=>c.caStatus!=='done');
+
+  const monthLabel = `${l.monthsFull[cm]} ${cy}`;
+  document.getElementById('dashCards').innerHTML = `
+    <div style="grid-column:1/-1;font-size:11px;color:var(--muted);margin-bottom:2px;">
+      📅 ${d.showingMonth||'แสดงผลเดือน'}: <strong style="color:var(--accent)">${monthLabel}</strong>
+    </div>
+    <div class="dash-card red" onclick="filterSpare('overdue')">
+      <div class="dash-card-icon">🔴</div>
+      <div class="dash-card-num red">${overdueCount}</div>
+      <div class="dash-card-label">${d.overdue}<br>Overdue</div>
+    </div>
+    <div class="dash-card orange" onclick="filterSpare('critical')">
+      <div class="dash-card-icon">🟠</div>
+      <div class="dash-card-num orange">${criticalCount}</div>
+      <div class="dash-card-label">${d.critical}</div>
+    </div>
+    <div class="dash-card yellow" onclick="filterSpare('warning')">
+      <div class="dash-card-icon">🟡</div>
+      <div class="dash-card-num yellow">${warningCount}</div>
+      <div class="dash-card-label">${d.warning}</div>
+    </div>
+    <div class="dash-card green" onclick="filterSpare('ok')">
+      <div class="dash-card-icon">🟢</div>
+      <div class="dash-card-num green">${okCount}</div>
+      <div class="dash-card-label">${d.normal}</div>
+    </div>
+  `;
+
+  window._dashData = { taskOverdue, taskCritical, taskWarning, taskOk, taskDone, spOverdue, spCritical, spWarning, spOk, spUnknown, okLog, ngLog, chgLog, openCA };
+  renderSpareList();
+}
+
+function renderSpareList() {
+  const l = L();
+  const d = l.dash;
+  const dd = window._dashData || {};
+  const { taskOverdue=[], taskCritical=[], taskWarning=[], taskOk=[], taskDone=[], spOverdue=[], spCritical=[], spWarning=[], spOk=[], spUnknown=[], okLog=0, ngLog=0, chgLog=0, openCA=[] } = dd;
+  const f = activeFilter;
+  const showAll = f === 'all';
+  let html = '';
+
+  // === Result Summary bar ===
+  if (taskDone.length > 0) {
+    html += `<div class="result-summary">
+      <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:4px;">${d.resultSummary||'สรุปผลตรวจ'}:</span>
+      <span class="result-chip" style="color:var(--ok)">${(d.okCount||((n)=>`🟢 ปกติ ${n}`))(okLog)}</span>
+      <span class="result-chip" style="color:var(--ng)">${(d.ngCount||((n)=>`🔴 ผิดปกติ ${n}`))(ngLog)}</span>
+      <span class="result-chip" style="color:var(--chg)">${(d.chgCount||((n)=>`🟡 เปลี่ยน ${n}`))(chgLog)}</span>
+    </div>`;
+  }
+
+  // === CA Tasks (open) ===
+  const caL = l.ca||{};
+  if (openCA.length > 0) {
+    html += `<div class="dash-section-title">${d.caSection||'🔧 งานซ่อม'} (${openCA.length})</div>`;
+    openCA.forEach(ca => {
+      const sevMap = {low:'🟡',med:'🟠',high:'🔴',crit:'⛔'};
+      const statusClass = ca.caStatus==='pending'?'ca-status-pending':ca.caStatus==='inprog'?'ca-status-inprog':'ca-status-done';
+      const statusLabel = ca.caStatus==='pending'?(caL.pending||'⏳ รอซ่อม'):ca.caStatus==='inprog'?(caL.inprog||'🔨 กำลังซ่อม'):(caL.done||'✅ ปิดงาน');
+      html += `<div class="ca-row">
+        <div class="ca-dot"></div>
+        <div class="ca-info">
+          <div class="ca-name">${ca.taskName}</div>
+          <div class="ca-detail">⚠️ ${ca.detail} ${sevMap[ca.severity]||''}</div>
+          <div class="ca-detail">${caL.createdAt||'สร้างเมื่อ'}: ${ca.createdAt}</div>
+          <select class="ca-status-sel ${statusClass}" onchange="updateCAStatus('${ca.id}',this.value)">
+            <option value="pending" ${ca.caStatus==='pending'?'selected':''}>${caL.pending||'⏳ รอซ่อม'}</option>
+            <option value="inprog" ${ca.caStatus==='inprog'?'selected':''}>${caL.inprog||'🔨 กำลังดำเนินการ'}</option>
+            <option value="done" ${ca.caStatus==='done'?'selected':''}>${caL.done||'✅ ซ่อมแล้ว/ปิดงาน'}</option>
+          </select>
+        </div>
+      </div>`;
+    });
+  }
+
+  // === Overdue ===
+  if (showAll || f === 'overdue') {
+    if (taskOverdue.length) {
+      html += `<div class="dash-section-title">${d.taskSecOverdue||'🔴 PM เกินกำหนด'} (${taskOverdue.length})</div>`;
+      taskOverdue.forEach(({t,diff,dueDateStr})=>{ html+=taskRowHTML(t,diff,dueDateStr,'red',d); });
+    }
+    if (spOverdue.length) {
+      html += `<div class="dash-section-title">${d.secOverdue||'🔴 เกินกำหนด'} (${spOverdue.length})</div>`;
+      spOverdue.forEach(({sp,s})=>{ html+=spareRowHTML(sp,s,d); });
+    }
+  }
+
+  // === Critical ===
+  if (showAll || f === 'critical') {
+    if (taskCritical.length) {
+      html += `<div class="dash-section-title">${d.taskSecCritical||'🟠 PM ใกล้กำหนด'} (${taskCritical.length})</div>`;
+      taskCritical.forEach(({t,diff,dueDateStr})=>{ html+=taskRowHTML(t,diff,dueDateStr,'orange',d); });
+    }
+    if (spCritical.length) {
+      html += `<div class="dash-section-title">${d.secCritical||'🟠 ใกล้กำหนด'} (${spCritical.length})</div>`;
+      spCritical.forEach(({sp,s})=>{ html+=spareRowHTML(sp,s,d); });
+    }
+  }
+
+  // === Warning ===
+  if (showAll || f === 'warning') {
+    if (taskWarning.length) {
+      html += `<div class="dash-section-title">${d.taskSecWarning||'🟡 PM ใน 60 วัน'} (${taskWarning.length})</div>`;
+      taskWarning.forEach(({t,diff,dueDateStr})=>{ html+=taskRowHTML(t,diff,dueDateStr,'yellow',d); });
+    }
+    if (spWarning.length) {
+      html += `<div class="dash-section-title">${d.secWarning||'🟡 ใน 60 วัน'} (${spWarning.length})</div>`;
+      spWarning.forEach(({sp,s})=>{ html+=spareRowHTML(sp,s,d); });
+    }
+  }
+
+  // === Normal / OK ===
+  if (showAll || f === 'ok') {
+    if (taskOk.length) {
+      html += `<div class="dash-section-title">${d.taskSecOk||'🟢 PM ปกติ'} (${taskOk.length})</div>`;
+      taskOk.forEach(({t,diff,dueDateStr})=>{ html+=taskRowHTML(t,diff,dueDateStr,'green',d); });
+    }
+    if (spOk.length) {
+      html += `<div class="dash-section-title">${d.secOk||'🟢 ปกติ'} (${spOk.length})</div>`;
+      spOk.forEach(({sp,s})=>{ html+=spareRowHTML(sp,s,d); });
+    }
+  }
+
+  // === Unknown spare parts (no LAST_REPLACED date yet) ===
+  if (spUnknown.length && (showAll || f === 'ok' || f === 'unknown')) {
+    html += `<div class="dash-section-title">${d.secUnknown||'⚪ ยังไม่มีข้อมูลวันเปลี่ยน'} (${spUnknown.length})</div>`;
+    spUnknown.forEach(({sp,s})=>{ html+=spareRowHTML(sp,s,d); });
+  }
+
+  // === Done (logged) tasks ===
+  if ((showAll || f==='ok') && taskDone.length) {
+    html += `<div class="dash-section-title">${d.doneSection||'✅ ดำเนินการแล้ว'} (${taskDone.length})</div>`;
+    taskDone.forEach(({t,logged,dueDateStr})=>{
+      const badgeCls=logged.status==='OK'?'badge-ok':logged.status==='NG'?'badge-ng':'badge-chg';
+      const sevLabel=logged.severity?{low:'🟡',med:'🟠',high:'🔴',crit:'⛔'}[logged.severity]||'':'';
+      html+=`<div class="done-task-row">
+        <span style="font-size:14px">✅</span>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:5px;margin-bottom:2px;">
+            <span style="background:${t.machineColor||'#64748b'};color:#fff;font-size:9px;font-weight:800;padding:1px 8px;border-radius:10px;">${t.machine||''}</span>
+          </div>
+          <div style="font-size:12px;font-weight:600">${t[lang]||t.th}</div>
+          <div style="font-size:10px;color:var(--muted)">${t.en} · ${d.taskDue(dueDateStr)}</div>
+          ${logged.abDetail?`<div style="font-size:10px;color:var(--ng)">⚠️ ${logged.abDetail}</div>`:''}
+        </div>
+        <span class="spare-badge ${badgeCls}">${logged.status}${sevLabel?' '+sevLabel:''}</span>
+      </div>`;
+    });
+  }
+
+  if (!html) html = `<div class="notask">${d.noItems||'ไม่มีรายการ'}</div>`;
+  document.getElementById('spareList').innerHTML = html;
+
+  // Bind spare update buttons
+  SPARE_PARTS.forEach(sp => {
+    document.getElementById(`upd-${sp.id}`)?.addEventListener('click', e => {
+      e.stopPropagation();
+      const dateVal = prompt(d.updatePrompt(sp[lang] || sp.th));
+      if (dateVal && !isNaN(new Date(dateVal))) {
+        LAST_REPLACED[sp.id] = dateVal;
+        renderDashboard();
+        showToast(d.toastUpdate);
+      }
+    });
+  });
+}
+
+function taskRowHTML(t, diff, dueDateStr, colorCls, d) {
+  const dotMap = {red:'dot-red', orange:'dot-orange', yellow:'dot-yellow', green:'dot-green'};
+  const badgeMap = {red:'badge-red', orange:'badge-orange', yellow:'badge-yellow', green:'badge-green'};
+  const freqMap = {m1:'1M', m3:'3M', m6:'6M', sp:'SP'};
+  const name = t[lang] || t.th;
+  const badgeText = diff < 0 ? d.taskOverdueDays(Math.abs(diff)) : diff === 0 ? '🔔 Today' : d.taskDaysLeft(diff);
+  const machineTags=(t.machines||[]).map(m=>{
+    const cls=m.toLowerCase().replace(' ','');
+    return `<span class="machine-badge ${cls}" style="font-size:8px;">${m}</span>`;
+  }).join('');
+  return `<div class="spare-row">
+    <div class="spare-status-dot ${dotMap[colorCls]}"></div>
+    <div class="spare-name">
+      <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
+        <span style="background:${t.machineColor||'#64748b'};color:#fff;font-size:9px;font-weight:800;padding:1px 8px;border-radius:10px;">${t.machine||''}</span>
+        <span style="font-size:9px;color:var(--muted);">${t.cat}</span>
+      </div>
+      <div class="spare-name-th">${name}</div>
+      <div class="spare-name-en">${t.en} · ${freqMap[t.freq] || t.freq}</div>
+    </div>
+    <div style="text-align:right;">
+      <span class="spare-badge ${badgeMap[colorCls]}">${badgeText}</span>
+      <div class="spare-days">${d.taskDue(dueDateStr)}</div>
+    </div>
+  </div>`;
+}
+
+function spareRowHTML(sp, s, d) {
+  if (!d) d = L().dash;
+  const dotCls = s.status==='overdue'?'dot-red':s.status==='critical'?'dot-orange':s.status==='warning'?'dot-yellow':s.status==='ok'?'dot-green':'';
+  const badgeCls = s.status==='overdue'?'badge-red':s.status==='critical'?'badge-orange':s.status==='warning'?'badge-yellow':s.status==='ok'?'badge-green':'';
+  const badgeText = s.status==='overdue' ? d.badgeOverdue(s.daysLeft)
+    : s.status==='ok'||s.status==='critical'||s.status==='warning' ? d.badgeDaysLeft(s.daysLeft)
+    : d.badgeUnknown;
+  const lastDate = LAST_REPLACED[sp.id] ? `${d.lastReplaced}: ${LAST_REPLACED[sp.id]}` : d.noData;
+  const pctBar = s.pct > 0 ? `<div class="progress-bar"><div class="progress-fill" style="width:${s.pct}%;background:${s.status==='overdue'?'#dc2626':s.status==='critical'?'#ea580c':s.status==='warning'?'#ca8a04':'#16a34a'}"></div></div>` : '';
+  const spName = sp[lang] || sp.th;
+  return `<div class="spare-row">
+    <div class="spare-status-dot ${dotCls}"></div>
+    <div class="spare-name">
+      <div class="spare-name-th">${spName}</div>
+      <div class="spare-name-en">${sp.en} · ${sp.cat} · ${d.everyDays(sp.intervalDays)}</div>
+      ${pctBar}
+    </div>
+    <div style="text-align:right;">
+      <span class="spare-badge ${badgeCls}">${badgeText}</span>
+      <div class="spare-days">${lastDate}</div>
+      <button id="upd-${sp.id}" style="margin-top:4px;font-size:9px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;">${d.updateBtn}</button>
+    </div>
+  </div>`;
+}
+
+function scrollToSection(id) {
+  document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+let activeFilter = 'all';
+let typeFilter = 'all'; // 'all' | '1m' | '3m' | '6m' | 'sp'
+function setTypeFilter(t) {
+  typeFilter = t;
+  activeFilter = 'all'; // reset status filter when switching type
+  document.querySelectorAll('.dash-card').forEach(c => c.style.opacity = '1');
+  document.querySelectorAll('.dash-type-tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.type === t);
+  });
+  renderDashboard();
+}
+function renderTypeTabs() {
+  const l = L();
+  const spareLabels = {th:'อะไหล่', my:'အပိုပစ္စည်း', en:'Spare', zh:'备件'};
+  const labels = {
+    all: l.all || 'ทั้งหมด',
+    '1m': '1M',
+    '3m': '3M',
+    '6m': '6M',
+    sp: spareLabels[lang] || 'Spare',
+  };
+  const types = ['all','1m','3m','6m'];
+  document.getElementById('dashTypeTabs').innerHTML = types.map(t =>
+    `<div class="dash-type-tab${typeFilter===t?' active':''}" data-type="${t}" onclick="setTypeFilter('${t}')">${labels[t]}</div>`
+  ).join('');
+}
+function filterSpare(filter) {
+  activeFilter = activeFilter === filter ? 'all' : filter;
+  // highlight active card
+  document.querySelectorAll('.dash-card').forEach(c => c.style.opacity = '0.5');
+  if (activeFilter !== 'all') {
+    const idx = ['overdue','critical','warning','ok'].indexOf(filter);
+    const cards = document.querySelectorAll('.dash-card');
+    if (cards[idx]) cards[idx].style.opacity = '1';
+  } else {
+    document.querySelectorAll('.dash-card').forEach(c => c.style.opacity = '1');
+  }
+  renderSpareList();
+}
+
+function showPage(page) {
+  document.getElementById('pageDashboard').style.display = page==='dashboard' ? 'block' : 'none';
+  document.getElementById('pageCalendar').style.display  = page==='calendar'  ? 'block' : 'none';
+  document.getElementById('btnDash').classList.toggle('active', page==='dashboard');
+  document.getElementById('btnCal').classList.toggle('active',  page==='calendar');
+  if (page==='dashboard') renderDashboard();
+  if (page==='calendar')  render();
+}
+
+let isDark = false;
+function toggleTheme(){
+  isDark = !isDark;
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+}
+
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', (b.getAttribute('onclick')||'').includes("'"+l+"'")));
+  document.getElementById('hTitle').textContent=L().title;
+  document.getElementById('hSub').textContent=L().sub;
+  document.getElementById('exportBtn').textContent=L().export;
+  document.querySelector('[data-view="all"]').textContent=L().all;
+  const onDash = document.getElementById('pageDashboard').style.display !== 'none';
+  updateMonthLabel();
+  if (onDash) renderDashboard();
+  else render();
+}
+
+function logKey(id,y,m0,d){ return `${id}__${y}-${String(m0+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function resolveDay(y,m0,d){
+  const dim=new Date(y,m0+1,0).getDate();
+  let day=Math.min(d,dim);
+  if(new Date(y,m0,day).getDay()===0) day=Math.min(day+1,dim);
+  return day;
+}
+
+function getTasksForDate(y,m0,day){
+  const m1=m0+1;
+  return TASKS.filter(t=>{
+    if(t.months&&!t.months.includes(m1)) return false;
+    return resolveDay(y,m0,t.day)===day;
+  });
+}
+
+function getAllTaskDays(y,m0){
+  const map={};const m1=m0+1;
+  TASKS.forEach(t=>{
+    if(t.months&&!t.months.includes(m1)) return;
+    const rd=resolveDay(y,m0,t.day);
+    if(!map[rd]) map[rd]=[];
+    map[rd].push(t);
+  });
+  return map;
+}
+
+function barClass(tasks){
+  const f=[...new Set(tasks.map(t=>t.freq))];
+  if(f.length>1) return 'bar-mix';
+  return 'bar-'+f[0];
+}
+
+function isDone(t,y,m0,d){ const k=logKey(t.id,y,m0,d); return LOG[k]&&LOG[k].status; }
+
+function updateMonthLabel() {
+  const l = L();
+  document.getElementById('monthLabel').textContent = `${l.months[cm]} ${cy}`;
+}
+
+function render(){
+  const l=L();
+  updateMonthLabel();
+  const taskMap=getAllTaskDays(cy,cm);
+  const fd=new Date(cy,cm,1).getDay(), dim=new Date(cy,cm+1,0).getDate(), tod=new Date();
+  const g=document.getElementById('calGrid');
+  let html=l.days.map(d=>`<div class="cal-dh">${d}</div>`).join('');
+  for(let i=0;i<fd;i++) html+=`<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=dim;d++){
+    const dow=new Date(cy,cm,d).getDay();
+    const isSun=dow===0;
+    const allTasks=(taskMap[d]||[]).filter(t=>activeView==='all'||t.freq===activeView);
+    const isToday=d===tod.getDate()&&cm===tod.getMonth()&&cy===tod.getFullYear();
+    const hasTasks=allTasks.length>0;
+    const bc=hasTasks?barClass(allTasks):'';
+    const doneCount=allTasks.filter(t=>isDone(t,cy,cm,d)).length;
+    const pills=allTasks.slice(0,2).map(t=>`<div class="task-pill pill-${t.freq}" style="border-left:3px solid ${t.machineColor||'#64748b'}">${t.machine?t.machine+' ':''}${(t[lang]||t.en).split(' ').slice(0,2).join(' ')}</div>`).join('');
+    const more=allTasks.length>2?`<div class="more">+${allTasks.length-2}</div>`:'';
+    const doneDot=doneCount>0?`<span class="done-dot"></span>`:'';
+    const onclick=isSun?'':`onclick="openModal(${d})"`;
+    html+=`<div class="cal-cell${isToday?' today':''}${isSun?' sunday':''}${hasTasks?' has-task '+bc:''}" ${onclick}>
+      <div class="day-num">${doneDot}${d}${isSun?` <span style="font-size:8px;color:var(--ng)">${l.sunday}</span>`:''}</div>
+      ${isSun?'':(pills+more)}
+    </div>`;
+  }
+  g.innerHTML=html;
+}
+
+const editingTask={};
+
+function openModal(day){
+  const tasks=getTasksForDate(cy,cm,day).filter(t=>activeView==='all'||t.freq===activeView);
+  const dobj=new Date(cy,cm,day);
+  const l=L();
+  document.getElementById('mdate').textContent=`${day} ${l.months[cm]} ${cy}`;
+  document.getElementById('mdatesub').textContent=`${l.weekdays[dobj.getDay()]} · ${l.monthsFull[cm]} ${cy}`;
+
+  if(!tasks.length){
+    document.getElementById('mbody').innerHTML=`<div class="notask">${l.notask}</div>`;
+  } else {
+    const groups=[
+      {key:'1m',label:l.freqLabel.m1,dc:'c1m'},
+      {key:'3m',label:l.freqLabel.m3,dc:'c3m'},
+      {key:'6m',label:l.freqLabel.m6,dc:'c6m'},
+      {key:'sp',label:l.freqLabel.sp,dc:'csp'},
+    ];
+    let html='';
+    groups.forEach(g=>{
+      const gt=tasks.filter(t=>t.freq===g.key);
+      if(!gt.length) return;
+      html+=`<div class="sl">${g.label} (${gt.length})</div>`;
+      gt.forEach(t=>{
+        const k=logKey(t.id,cy,cm,day);
+        const saved=LOG[k];
+        html+=renderTaskCard(t,g.dc,saved,day);
+      });
+    });
+    document.getElementById('mbody').innerHTML=html;
+    tasks.forEach(t=>{
+      const k=logKey(t.id,cy,cm,day);
+      if(!LOG[k]) bindCardEvents(t,day);
+      else document.getElementById(`edit-${t.id}`)?.addEventListener('click',()=>enterEditMode(t,day));
+      document.querySelectorAll(`[data-lb]`).forEach(el=>el.addEventListener('click',()=>openLightbox(el.dataset.lb,el.dataset.lbtype)));
+    });
+  }
+  document.getElementById('overlay').classList.add('open');
+}
+
+function renderTaskCard(t,dc,saved,day){
+  const l=L();
+  const name=t[lang]||t.en;
+  const std=t['std_'+lang]||t.std_en;
+  let logHtml='';
+  if(saved){
+    const badgeCls=saved.status==='OK'||saved.status==='ပုံမှန်'||saved.status==='Normal'?'badge-ok':saved.status==='NG'||saved.status==='မပုံမှန်'||saved.status==='Abnormal'?'badge-ng':'badge-chg';
+    const thumbs=(saved.media||[]).map(m=>
+      m.type.startsWith('video')
+        ?`<div class="log-media-thumb" data-lb="${m.dataUrl}" data-lbtype="video"><video src="${m.dataUrl}" style="width:100%;height:100%;object-fit:cover"></video></div>`
+        :`<div class="log-media-thumb" data-lb="${m.dataUrl}" data-lbtype="img"><img src="${m.dataUrl}"></div>`
+    ).join('');
+    logHtml=`<div class="log-saved">
+      <div class="log-saved-top">
+        <span class="status-badge ${badgeCls}">${saved.status}</span>
+        <button class="log-edit-btn" id="edit-${t.id}">${l.editBtn}</button>
+      </div>
+      ${saved.comment?`<div class="log-comment">${saved.comment}</div>`:''}
+      ${thumbs?`<div class="log-media">${thumbs}</div>`:''}
+    </div>`;
+  } else {
+    logHtml=renderEditForm(t);
+  }
+  const machineBadges=(t.machines||[]).map(m=>{
+    const cls=m.toLowerCase().replace(' ','');
+    return `<span class="machine-badge ${cls}">${m}</span>`;
+  }).join('');
+  const mColor = t.machineColor || MACHINE_COLORS[t.machine] || '#64748b';
+  const mLabel = t.machine || '';
+  return `<div class="tc" id="card-${t.id}" style="border-left:4px solid ${mColor};">
+    <div class="tc-top"><div class="td ${dc}"></div>
+    <div class="tc-info">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+        <span style="background:${mColor};color:#fff;font-size:10px;font-weight:800;padding:2px 10px;border-radius:20px;letter-spacing:.5px;">${mLabel}</span>
+        <span class="tag cat">${t.cat}</span>
+      </div>
+      <div class="tn">${name}</div>
+      <div class="tn-sub">${t.th}${lang!=='th'?' / '+t.en:''}</div>
+      <span class="tag std">📋 ${std}</span>
+    </div></div>
+    <div class="tc-log">${logHtml}</div>
+  </div>`;
+}
+
+function renderEditForm(t){
+  const l=L();
+  const s=l.status;
+  const ab=l.abnormal||{};
+  return `<div id="form-${t.id}">
+    <div class="log-status">
+      <div class="sbtn ok" data-tid="${t.id}" data-status="OK">${s.ok}</div>
+      <div class="sbtn ng" data-tid="${t.id}" data-status="NG">${s.ng}</div>
+      <div class="sbtn chg" data-tid="${t.id}" data-status="CHG">${s.chg}</div>
+    </div>
+    <div id="abnormal-fields-${t.id}" style="display:none;background:rgba(220,38,38,.06);border:1px solid var(--ng);border-radius:8px;padding:10px;margin:8px 0;">
+      <div style="font-size:11px;font-weight:700;color:var(--ng);margin-bottom:8px;">${ab.title||'⚠️ กรอกรายละเอียด'}</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">${ab.detailLabel||'รายละเอียดปัญหา *'}</div>
+      <textarea class="comment-box" id="ab-detail-${t.id}" rows="2" placeholder="${ab.detailPlaceholder||'อธิบายปัญหา...'}"></textarea>
+      <div style="font-size:10px;color:var(--muted);margin:6px 0 4px;">${ab.severityLabel||'ระดับความรุนแรง *'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="sev-btn" data-tid="${t.id}" data-sev="low">${ab.sevLow||'🟡 เล็กน้อย'}</button>
+        <button class="sev-btn" data-tid="${t.id}" data-sev="med">${ab.sevMed||'🟠 ปานกลาง'}</button>
+        <button class="sev-btn" data-tid="${t.id}" data-sev="high">${ab.sevHigh||'🔴 รุนแรง'}</button>
+        <button class="sev-btn" data-tid="${t.id}" data-sev="crit">${ab.sevCrit||'⛔ วิกฤต'}</button>
+      </div>
+    </div>
+    <textarea class="comment-box" id="cmt-${t.id}" rows="2" placeholder="${l.comment}"></textarea>
+    <div class="media-label">${l.mediaLabel}</div>
+    <div class="media-preview" id="prev-${t.id}"></div>
+    <label class="upload-btn">${l.uploadBtn}<input type="file" id="file-${t.id}" accept="image/*,video/*" multiple></label>
+    <br><br>
+    <button class="save-btn" id="save-${t.id}">${l.saveBtn}</button>
+  </div>`;
+}
+
+function bindCardEvents(t,day){
+  const tid=t.id;
+  if(!editingTask[tid]) editingTask[tid]={status:null,mediaFiles:[]};
+  document.querySelectorAll(`.sbtn[data-tid="${tid}"]`).forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll(`.sbtn[data-tid="${tid}"]`).forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+      editingTask[tid].status=btn.dataset.status;
+      const abFields=document.getElementById(`abnormal-fields-${tid}`);
+      if(abFields) abFields.style.display = btn.dataset.status==='NG' ? 'block' : 'none';
+    });
+  });
+  document.querySelectorAll(`.sev-btn[data-tid="${tid}"]`).forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll(`.sev-btn[data-tid="${tid}"]`).forEach(b=>b.classList.remove('sel'));
+      btn.classList.add('sel');
+      editingTask[tid].severity=btn.dataset.sev;
+    });
+  });
+  const fi=document.getElementById(`file-${tid}`);
+  if(fi) fi.addEventListener('change',e=>{
+    Array.from(e.target.files).forEach(file=>{
+      const r=new FileReader();
+      r.onload=ev=>{editingTask[tid].mediaFiles.push({type:file.type,dataUrl:ev.target.result,name:file.name});renderPreview(tid);};
+      r.readAsDataURL(file);
+    });
+    fi.value='';
+  });
+  const saveBtn=document.getElementById(`save-${tid}`);
+  if(saveBtn) saveBtn.addEventListener('click',()=>{
+    const cmt=document.getElementById(`cmt-${tid}`)?.value||'';
+    const et=editingTask[tid];
+    const status=et.status||'OK';
+    // Validate NG requires detail + severity
+    if(status==='NG'){
+      const abDetail=document.getElementById(`ab-detail-${tid}`)?.value?.trim()||'';
+      if(!abDetail || !et.severity){
+        showToast((L().abnormal||{}).required||'กรุณากรอกรายละเอียดและเลือกระดับความรุนแรง');
+        return;
+      }
+      et.abDetail=abDetail;
+    }
+    const k=logKey(tid,cy,cm,day);
+    LOG[k]={status,comment:cmt,media:et.mediaFiles,abDetail:et.abDetail||'',severity:et.severity||''};
+    // Auto-create CA Task if NG
+    if(status==='NG'){
+      const caId='ca-'+(++caCounter)+'-'+Date.now();
+      CA_TASKS[caId]={id:caId,taskId:tid,taskName:t[lang]||t.th,detail:et.abDetail,severity:et.severity,caStatus:'pending',createdAt:new Date().toLocaleString(),cy,cm};
+      showToast((L().abnormal||{}).caCreated||'⚠️ สร้าง CA Task แล้ว!');
+    } else {
+      showToast(L().toast);
+    }
+    delete editingTask[tid];
+    const saved=LOG[k];
+    const badgeCls=saved.status==='OK'?'badge-ok':saved.status==='NG'?'badge-ng':'badge-chg';
+    const sevLabel=saved.severity?{low:'🟡',med:'🟠',high:'🔴',crit:'⛔'}[saved.severity]||'':'';
+    const thumbs=(saved.media||[]).map(m=>
+      m.type.startsWith('video')
+        ?`<div class="log-media-thumb" data-lb="${m.dataUrl}" data-lbtype="video"><video src="${m.dataUrl}" style="width:100%;height:100%;object-fit:cover"></video></div>`
+        :`<div class="log-media-thumb" data-lb="${m.dataUrl}" data-lbtype="img"><img src="${m.dataUrl}"></div>`
+    ).join('');
+    const card=document.getElementById(`card-${tid}`);
+    if(card){
+      card.querySelector('.tc-log').innerHTML=`<div class="log-saved">
+        <div class="log-saved-top">
+          <span class="status-badge ${badgeCls}">${saved.status}${sevLabel?' '+sevLabel:''}</span>
+          <button class="log-edit-btn" id="edit-${tid}">${L().editBtn}</button>
+        </div>
+        ${saved.abDetail?`<div class="log-comment" style="color:var(--ng)">⚠️ ${saved.abDetail}</div>`:''}
+        ${saved.comment?`<div class="log-comment">${saved.comment}</div>`:''}
+        ${thumbs?`<div class="log-media">${thumbs}</div>`:''}
+      </div>`;
+      document.getElementById(`edit-${tid}`)?.addEventListener('click',()=>enterEditMode(t,day));
+      card.querySelectorAll('[data-lb]').forEach(el=>el.addEventListener('click',()=>openLightbox(el.dataset.lb,el.dataset.lbtype)));
+    }
+    render();
+    // If on dashboard, refresh it
+    if(document.getElementById('pageDashboard').style.display!=='none') renderDashboard();
+  });
+}
+
+function renderPreview(tid){
+  const prev=document.getElementById(`prev-${tid}`);
+  if(!prev) return;
+  const files=editingTask[tid]?.mediaFiles||[];
+  prev.innerHTML=files.map((m,i)=>
+    m.type.startsWith('video')
+      ?`<div class="media-thumb"><video src="${m.dataUrl}"></video><button class="del-btn" onclick="removeMedia('${tid}',${i})">✕</button></div>`
+      :`<div class="media-thumb"><img src="${m.dataUrl}"><button class="del-btn" onclick="removeMedia('${tid}',${i})">✕</button></div>`
+  ).join('');
+}
+
+function removeMedia(tid,idx){ if(editingTask[tid]) editingTask[tid].mediaFiles.splice(idx,1); renderPreview(tid); }
+
+function enterEditMode(t,day){
+  const k=logKey(t.id,cy,cm,day);
+  const saved=LOG[k]||{};
+  editingTask[t.id]={status:saved.status||null,mediaFiles:[...(saved.media||[])]};
+  const logDiv=document.getElementById(`card-${t.id}`)?.querySelector('.tc-log');
+  if(logDiv){
+    logDiv.innerHTML=renderEditForm(t);
+    document.getElementById(`cmt-${t.id}`).value=saved.comment||'';
+    renderPreview(t.id);
+    bindCardEvents(t,day);
+    if(saved.status) document.querySelectorAll(`.sbtn[data-tid="${t.id}"]`).forEach(b=>{if(b.dataset.status===saved.status)b.classList.add('sel');});
+  }
+}
+
+function showToast(msg){
+  const el=document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2500);
+}
+
+function openLightbox(src,type){
+  document.getElementById('lbContent').innerHTML=type==='video'
+    ?`<video src="${src}" controls autoplay style="max-width:95vw;max-height:85vh;border-radius:8px"></video>`
+    :`<img src="${src}" style="max-width:95vw;max-height:85vh;border-radius:8px">`;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function exportCSV(){
+  const keys=Object.keys(LOG);
+  const l=L();
+  if(!keys.length){alert(l.noExport);return;}
+  const BOM='\uFEFF';
+  const headers=['Date','Task ID','Task (TH)','Task (MY)','Task (EN)','Category','Frequency','Status','Comment','Files','Logged At'];
+  const rows=[headers];
+  keys.forEach(k=>{
+    const log=LOG[k];
+    const [taskId,dateStr]=k.split('__');
+    const t=TASKS.find(x=>x.id===taskId)||{};
+    const freqMap={m1:'1M Monthly',m3:'3M Quarterly',m6:'6M Semi-Annual',sp:'Spare Parts'};
+    rows.push([dateStr,taskId,t.th||'',t.my||'',t.en||'',t.cat||'',freqMap[t.freq]||'',log.status||'',(log.comment||'').replace(/"/g,'""'),(log.media||[]).length,new Date().toLocaleString()]);
+  });
+  const csv=BOM+rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const now=new Date();
+  a.href=url;a.download=`PVD_Log_${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}.csv`;
+  a.click();URL.revokeObjectURL(url);
+}
+
+document.getElementById('lbClose').onclick=()=>document.getElementById('lightbox').classList.remove('open');
+document.getElementById('lightbox').onclick=function(e){if(e.target===this)this.classList.remove('open');};
+document.getElementById('closeBtn').onclick=()=>{document.getElementById('overlay').classList.remove('open');render();};
+document.getElementById('overlay').onclick=function(e){if(e.target===this){this.classList.remove('open');render();}};
+document.getElementById('prevBtn').onclick=()=>{cm--;if(cm<0){cm=11;cy--;}renderAll();};
+document.getElementById('nextBtn').onclick=()=>{cm++;if(cm>11){cm=0;cy++;}renderAll();};
+document.getElementById('tabs').onclick=function(e){
+  const tab=e.target.closest('.tab');
+  if(!tab)return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  activeView=tab.dataset.view;
+  render();
+};
+
+// Init
+
+function updateCAStatus(caId, newStatus) {
+  if (CA_TASKS[caId]) {
+    CA_TASKS[caId].caStatus = newStatus;
+    renderDashboard();
+  }
+}
+
+function renderAll() {
+  const onDash = document.getElementById('pageDashboard').style.display !== 'none';
+  updateMonthLabel();
+  if (onDash) renderDashboard();
+  else render();
+}
+
+setLang('th');
+renderDashboard();
+</script>
+</body>
+</html>
